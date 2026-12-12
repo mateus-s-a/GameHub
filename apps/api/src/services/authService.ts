@@ -3,6 +3,10 @@ import jwt from "jsonwebtoken";
 import { randomUUID } from "crypto";
 import { prisma } from "../lib/prisma";
 
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable must be set in production");
+}
+
 const JWT_SECRET =
   process.env.JWT_SECRET || "gamehub_default_secret_key_change_me_in_prod";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";

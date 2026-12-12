@@ -151,7 +151,10 @@ export function registerGenericLobbyEvents(
     const playerName = sanitizeText(rawPlayerName) || "Player";
     const userId = socket.data?.user?.userId;
 
-    // Check if player was in a reconnection grace period
+    // Check if player was in a reconnection grace period and capture previous socketId before rebind
+    const oldSocketId = roomManager
+      .getRoom(roomId)
+      ?.players.find((p) => p.id === playerId)?.socketId;
     const hadGracePeriod = cancelReconnectionGrace(roomId, playerId);
 
     const room = roomManager.joinRoom(
@@ -167,7 +170,14 @@ export function registerGenericLobbyEvents(
     }
 
     const game = gameMap.get(roomId);
-    if (game && typeof game.addPlayer === "function") {
+    if (
+      oldSocketId &&
+      oldSocketId !== socket.id &&
+      game &&
+      typeof game.rebindPlayer === "function"
+    ) {
+      game.rebindPlayer(oldSocketId, socket.id);
+    } else if (game && typeof game.addPlayer === "function") {
       game.addPlayer(socket.id);
     }
 
@@ -234,6 +244,7 @@ export function registerGenericLobbyEvents(
     const room = roomManager.getRoom(roomId);
     if (!room || (room.hostId !== playerId && room.hostId !== socket.id))
       return;
+    if (room.status !== "waiting") return;
 
     if (room.players.length < 2) return;
     const allReady = room.players.every((p) => p.isReady);
@@ -253,7 +264,7 @@ export function registerGenericLobbyEvents(
     const interval = setInterval(() => {
       countdown -= 1;
       const currentRoom = roomManager.getRoom(roomId);
-      if (!currentRoom || currentRoom.status === "in_progress") {
+      if (!currentRoom || currentRoom.status !== "starting") {
         clearInterval(interval);
         return;
       }
@@ -557,10 +568,22 @@ export function registerGenericLobbyEvents(
     socket.join(roomId);
 
     // Cancel pending grace period if player was temporarily disconnected
+    const oldSocketId = roomManager
+      .getRoom(roomId)
+      ?.players.find((p) => p.id === playerId)?.socketId;
     const hadGracePeriod = cancelReconnectionGrace(roomId, playerId);
     if (hadGracePeriod) {
       const rebind = roomManager.rebindPlayer(roomId, playerId, socket.id);
       if (rebind) {
+        const game = gameMap.get(roomId);
+        if (
+          oldSocketId &&
+          oldSocketId !== socket.id &&
+          game &&
+          typeof game.rebindPlayer === "function"
+        ) {
+          game.rebindPlayer(oldSocketId, socket.id);
+        }
         console.log(
           `[GracePeriod] [${gameType.toUpperCase()}] ${getLogId(socket)} reconnected via syncLobby to Room GH-${roomId.substring(0, 5).toUpperCase()}`,
         );
@@ -594,6 +617,7 @@ export function registerGenericLobbyEvents(
     const room = roomManager.getRoom(roomId);
     if (!room || (room.hostId !== playerId && room.hostId !== socket.id))
       return;
+    if (room.status !== "waiting") return;
 
     const updatedRoom = roomManager.updateRoomConfig(roomId, config as any);
     if (updatedRoom) {

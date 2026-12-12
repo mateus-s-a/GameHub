@@ -409,4 +409,19 @@ export class MemoryCardLogic {
       }
     }
   }
+
+  rebindPlayer(oldId: string, newId: string) {
+    const idx = this.playersOrder.indexOf(oldId);
+    if (idx === -1 || oldId === newId) return;
+    this.playersOrder[idx] = newId;
+    const score = this.scores.get(oldId);
+    if (score !== undefined) {
+      this.scores.delete(oldId);
+      this.scores.set(newId, score);
+    }
+    if (this.rematchRequests.delete(oldId)) this.rematchRequests.add(newId);
+    for (const card of this.cards) {
+      if (card.matchedByPlayerId === oldId) card.matchedByPlayerId = newId;
+    }
+  }
 }

@@ -134,11 +134,11 @@ export class HangmanController {
     }
   }
 
-  private async handleRoundEnd(roomId: string) {
+  private handleRoundEnd(roomId: string): boolean {
     const game = this.games.get(roomId);
-    if (!game || game.state.turnEndTime === null) return;
+    if (!game || game.state.turnEndTime === null) return false;
 
-    // Clear the timer immediately to prevent multiple triggers from checkTimeouts
+    // Clear the timer immediately to prevent duplicate timeout triggers
     game.state.turnEndTime = null;
     game.state.isTransitioning = true;
     game.state.nextRoundStartTime = Date.now() + 5000;
@@ -152,6 +152,7 @@ export class HangmanController {
       roomTimerManager.scheduleTransition(roomId, 5000, async () => {
         await this.startNextRound(roomId);
       });
+      return true;
     } else {
       // End of match
       this.namespace
@@ -175,6 +176,7 @@ export class HangmanController {
 
       // 10-second delay before returning to lobby (Using project-wide root logic)
       handleAutoReturnToLobby(this.namespace, roomId, this.games);
+      return false;
     }
   }
 
@@ -205,6 +207,7 @@ export class HangmanController {
     const targetTime = game.state.turnEndTime + LAG_COMPENSATION_BUFFER_MS;
     roomTimerManager.scheduleTurnTimeout(roomId, targetTime, async () => {
       if (!roomActionLock.acquireLock(roomId)) return;
+      let transitionLocked = false;
       try {
         const g = this.games.get(roomId);
         if (!g || !g.state.turnEndTime || g.state.isTransitioning) return;
@@ -212,15 +215,13 @@ export class HangmanController {
 
         g.handleTimeout();
         this.broadcastState(roomId);
-        this.handleRoundEnd(roomId);
+        transitionLocked = this.handleRoundEnd(roomId);
       } finally {
-        roomActionLock.releaseLock(roomId);
+        if (!transitionLocked) {
+          roomActionLock.releaseLock(roomId);
+        }
       }
     });
-  }
-
-  public async checkTimeouts() {
-    // Deprecated: substituído por RoomTimerManager orientado a eventos
   }
 
   public async handleRematch(socketId: string, roomId: string) {
@@ -280,5 +281,9 @@ export class HangmanController {
     roomTimerManager.clearAllTimers(roomId);
     roomActionLock.clearRoom(roomId);
     this.games.delete(roomId);
+  }
+
+  public getGamesMap(): Map<string, HangmanLogic> {
+    return this.games;
   }
 }

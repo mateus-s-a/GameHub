@@ -1,5 +1,21 @@
 import { prisma } from "../lib/prisma";
+import { roomManager } from "../RoomManager";
 import { RoomInfo } from "@gamehub/types";
+
+export function normalizeMatchResult(
+  result: { winnerId?: string | null; scores?: Record<string, number> },
+  resolveId: (id: string) => string = (id) =>
+    roomManager.getPlayerIdBySocketId(id) || id,
+): { winnerId: string | null; scores: Record<string, number> } {
+  const winnerId = result.winnerId ? resolveId(result.winnerId) : null;
+  const scores: Record<string, number> = {};
+  if (result.scores) {
+    for (const [playerId, score] of Object.entries(result.scores)) {
+      scores[resolveId(playerId)] = score;
+    }
+  }
+  return { winnerId, scores };
+}
 
 /**
  * MatchService
@@ -96,39 +112,39 @@ export class MatchService {
         return;
       }
 
+      const normalized = normalizeMatchResult(result);
+
       await prisma.match.update({
         where: { id: roomId },
         data: {
           status: "FINISHED",
           endedAt: new Date(),
-          winnerId: result.winnerId || null,
+          winnerId: normalized.winnerId,
         },
       });
 
-      // Update individual player scores and winner flags if scores provided
-      if (result.scores) {
-        for (const [playerId, score] of Object.entries(result.scores)) {
-          const isWinner = Boolean(
-            result.winnerId &&
-              (result.winnerId === playerId ||
-                result.winnerId.toUpperCase() === playerId.toUpperCase()),
-          );
+      // Update individual player scores and winner flags using persistent sessionIds
+      for (const [sessionId, score] of Object.entries(normalized.scores)) {
+        const isWinner = Boolean(
+          normalized.winnerId &&
+            (normalized.winnerId === sessionId ||
+              normalized.winnerId.toUpperCase() === sessionId.toUpperCase()),
+        );
 
-          await prisma.matchPlayer.updateMany({
-            where: {
-              matchId: roomId,
-              sessionId: playerId,
-            },
-            data: {
-              score,
-              isWinner,
-            },
-          });
-        }
+        await prisma.matchPlayer.updateMany({
+          where: {
+            matchId: roomId,
+            sessionId,
+          },
+          data: {
+            score,
+            isWinner,
+          },
+        });
       }
 
       console.log(
-        `[MatchService] Match ${roomId.substring(0, 8)} finalized in DB. Winner: ${result.winnerId || "Draw/None"}`,
+        `[MatchService] Match ${roomId.substring(0, 8)} finalized in DB. Winner: ${normalized.winnerId || "Draw/None"}`,
       );
     } catch (err) {
       console.warn(

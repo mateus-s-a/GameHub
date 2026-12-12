@@ -98,6 +98,14 @@ export class GuessTheFlagLogic {
     return this.rematchRequests.size === this.players.size;
   }
 
+  rebindPlayer(oldId: string, newId: string) {
+    const player = this.players.get(oldId);
+    if (!player || oldId === newId) return;
+    this.players.delete(oldId);
+    this.players.set(newId, { ...player, id: newId });
+    if (this.rematchRequests.delete(oldId)) this.rematchRequests.add(newId);
+  }
+
   reset() {
     this.state = "waiting_players";
     this.currentRound = 1;

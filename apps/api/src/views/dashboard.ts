@@ -7,6 +7,8 @@ import { ServerStats } from "@gamehub/types";
  */
 const GAME_NAMES: Record<string, string> = {
   ttt: "Tic-Tac-Toe",
+  c4: "Connect 4",
+  mc: "Memory Card",
   rps: "Rock-Paper-Scissors",
   gtf: "Guess the Flag",
   hangman: "Hangman",
@@ -282,7 +284,7 @@ export function renderDashboard(stats: ServerStats): string {
           }
         }
 
-        setInterval(updateStats, 1000);
+        setInterval(updateStats, 5000);
       </script>
     </body>
     </html>

@@ -124,7 +124,7 @@ export class WordService {
   private static buffer: string[] = [];
   private static BUFFER_SIZE = 10;
   private static API_URL =
-    "https://random-word-api.herokuapp.com/word?number=1";
+    "https://random-word-api.herokuapp.com/word";
 
   static async init() {
     await this.fillBuffer();
@@ -155,7 +155,9 @@ export class WordService {
 
     try {
       // Fetch batch from API
-      const response = await fetch(`${this.API_URL}&number=${needed}`);
+      const response = await fetch(`${this.API_URL}?number=${needed}`, {
+        signal: AbortSignal.timeout(5000),
+      });
       if (response.ok) {
         const words = await response.json();
         this.buffer.push(...words);
@@ -264,5 +266,20 @@ export class HangmanLogic {
     return Object.values(this.state.players).every(
       (p: HangmanPlayerState) => p.status !== "playing",
     );
+  }
+
+  public rebindPlayer(oldId: string, newId: string) {
+    const player = this.state.players[oldId];
+    if (!player || oldId === newId) return;
+    delete this.state.players[oldId];
+    this.state.players[newId] = player;
+    this.state.winners = this.state.winners.map((id) =>
+      id === oldId ? newId : id,
+    );
+    if (this.state.rematchRequests) {
+      this.state.rematchRequests = this.state.rematchRequests.map((id) =>
+        id === oldId ? newId : id,
+      );
+    }
   }
 }

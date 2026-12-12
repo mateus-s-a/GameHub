@@ -25,6 +25,7 @@ export const apiRateLimiter = rateLimit({
   max: 150,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === "/stats",
   message: {
     error: "Too many requests. Please slow down.",
   },

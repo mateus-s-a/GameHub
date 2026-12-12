@@ -57,6 +57,19 @@ export class RPSLogic {
     if (this.timer) clearTimeout(this.timer);
   }
 
+  rebindPlayer(oldId: string, newId: string) {
+    const player = this.players.get(oldId);
+    if (!player || oldId === newId) return;
+    this.players.delete(oldId);
+    this.players.set(newId, { ...player, id: newId });
+    const choice = this.commitments.get(oldId);
+    if (choice !== undefined) {
+      this.commitments.delete(oldId);
+      this.commitments.set(newId, choice);
+    }
+    if (this.rematchRequests.delete(oldId)) this.rematchRequests.add(newId);
+  }
+
   requestRematch(id: string): boolean {
     if (!this.players.has(id)) return false;
     this.rematchRequests.add(id);

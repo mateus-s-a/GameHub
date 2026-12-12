@@ -80,6 +80,14 @@ export class ConnectFourLogic {
     this.rematchRequests.delete(id);
   }
 
+  rebindPlayer(oldId: string, newId: string) {
+    const color = this.players.get(oldId);
+    if (!color || oldId === newId) return;
+    this.players.delete(oldId);
+    this.players.set(newId, color);
+    if (this.rematchRequests.delete(oldId)) this.rematchRequests.add(newId);
+  }
+
   requestRematch(id: string): boolean {
     if (!this.players.has(id)) return false;
     this.rematchRequests.add(id);
