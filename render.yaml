@@ -2,20 +2,24 @@ services:
   # Backend API Service
   - type: web
     name: gamehub-api
-    env: node
+    runtime: node
     plan: free
     region: ohio # Adjust as needed
-    buildCommand: npm install && (cd apps/api && npx prisma generate && npx prisma db push --accept-data-loss) && npx turbo run build --filter=api
+    buildCommand: npm install && npx turbo run build --filter=api
     startCommand: "cd apps/api && node dist/index.js"
     envVars:
       - key: PORT
         value: 3001
       - key: DATABASE_URL
-        sync: false # Set your Neon PostgreSQL connection string in Render Dashboard
+        sync: false # Set your Neon PostgreSQL pooled connection string in Render Dashboard
+      - key: DIRECT_URL
+        sync: false # Set your Neon PostgreSQL direct (non-pooled) connection string in Render Dashboard
       - key: JWT_SECRET
         generateValue: true # Render will automatically generate a secure random secret
       - key: NODE_VERSION
         value: 22
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
       # Optional: Set CORS_ORIGIN in the Render Dashboard to restrict origins.
       # Example: https://gamehub-web-snvi.onrender.com
       # If not set, the API will accept requests from any origin.
@@ -23,7 +27,7 @@ services:
   # Frontend Web Service
   - type: web
     name: gamehub-web
-    env: node
+    runtime: node
     plan: free
     region: ohio # Adjust as needed
     buildCommand: npm install && npx turbo run build --filter=web

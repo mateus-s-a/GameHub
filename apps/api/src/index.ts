@@ -117,7 +117,10 @@ async function loadCountries() {
   try {
     while (hasMore) {
       const url = `${baseUrl}?limit=${PAGE_LIMIT}&offset=${offset}`;
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(5000),
+      });
 
       if (!res.ok) {
         const statusCode = res.status;
@@ -244,6 +247,8 @@ async function loadCountries() {
 loadCountries();
 
 const app = express();
+// Render terminates TLS at a single reverse proxy hop; needed so express-rate-limit reads real client IPs.
+app.set("trust proxy", 1);
 
 /**
  * Dynamic CORS configuration.

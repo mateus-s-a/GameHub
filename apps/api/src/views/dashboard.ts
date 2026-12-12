@@ -282,7 +282,7 @@ export function renderDashboard(stats: ServerStats): string {
           }
         }
 
-        setInterval(updateStats, 1000);
+        setInterval(updateStats, 5000);
       </script>
     </body>
     </html>

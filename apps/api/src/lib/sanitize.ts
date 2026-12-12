@@ -1,13 +1,13 @@
-import DOMPurify from "isomorphic-dompurify";
-
 /**
- * Strips all HTML tags, script payloads, and dangerous characters from user input strings.
+ * Strips all HTML tags, script/style blocks, angle brackets, and control chars from plain text.
  */
 export function sanitizeText(input: unknown): string {
   if (typeof input !== "string") return "";
-  const cleaned = DOMPurify.sanitize(input, {
-    ALLOWED_TAGS: [],
-    ALLOWED_ATTR: [],
-  });
-  return cleaned.trim();
+  return input
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[<>]/g, "")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\x00-\x1F\x7F]/g, "")
+    .trim();
 }

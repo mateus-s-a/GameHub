@@ -25,6 +25,9 @@ jobs:
         run: npm install
 
       - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
         run: npx prisma generate --schema=apps/api/prisma/schema.prisma
 
       - name: Turborepo Cache
@@ -37,6 +40,9 @@ jobs:
         run: npm run check-types
 
       - name: Build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
         run: npm run build
 
       - name: Deploy to Render (API & Web)
