@@ -7,6 +7,8 @@ import { ServerStats } from "@gamehub/types";
  */
 const GAME_NAMES: Record<string, string> = {
   ttt: "Tic-Tac-Toe",
+  c4: "Connect 4",
+  mc: "Memory Card",
   rps: "Rock-Paper-Scissors",
   gtf: "Guess the Flag",
   hangman: "Hangman",

@@ -918,6 +918,7 @@ function scheduleRPSTurnTimeout(roomId: string) {
   const targetTime = game.turnEndTime + LAG_COMPENSATION_BUFFER_MS;
   roomTimerManager.scheduleTurnTimeout(roomId, targetTime, async () => {
     if (!roomActionLock.acquireLock(roomId)) return;
+    let transitionLocked = false;
     try {
       const g = rpsGames.get(roomId);
       if (!g || g.state !== "commit_phase") return;
@@ -940,6 +941,7 @@ function scheduleRPSTurnTimeout(roomId: string) {
         if ((g as any).state === "reveal_phase") {
           roomTimerManager.clearTurnTimeout(roomId);
           roomActionLock.lockForTransition(roomId, 3000);
+          transitionLocked = true;
           scheduleNextRound(rpsGames, roomId, rpsNamespace, 3000, (nextG) => {
             roomActionLock.releaseLock(roomId);
             if (nextG.state === "commit_phase") {
@@ -951,7 +953,9 @@ function scheduleRPSTurnTimeout(roomId: string) {
         }
       }
     } finally {
-      roomActionLock.releaseLock(roomId);
+      if (!transitionLocked) {
+        roomActionLock.releaseLock(roomId);
+      }
     }
   });
 }
@@ -1274,7 +1278,7 @@ hangmanNamespace.on("connection", (socket: Socket) => {
     socket,
     hangmanNamespace,
     "hangman",
-    new Map(), // Placeholder map for LobbyEvents compatibility
+    hangmanController.getGamesMap(),
     () => ({}), // Truthy placeholder — actual logic lives in HangmanController
     undefined,
     (roomId: string) => {
@@ -1282,10 +1286,13 @@ hangmanNamespace.on("connection", (socket: Socket) => {
       if (room) {
         hangmanController.initGame(
           roomId,
-          room.players.map((p) => p.id),
+          room.players.map((p) => p.socketId || p.id),
           room.config,
         );
       }
+    },
+    (roomId: string) => {
+      hangmanController.removeGame(roomId);
     },
   );
 
@@ -1334,7 +1341,7 @@ mcNamespace.on("connection", (socket: Socket) => {
       if (room) {
         memoryCardController.initGame(
           roomId,
-          room.players.map((p) => p.id),
+          room.players.map((p) => p.socketId || p.id),
           room.config,
         );
       }

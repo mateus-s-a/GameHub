@@ -267,4 +267,19 @@ export class HangmanLogic {
       (p: HangmanPlayerState) => p.status !== "playing",
     );
   }
+
+  public rebindPlayer(oldId: string, newId: string) {
+    const player = this.state.players[oldId];
+    if (!player || oldId === newId) return;
+    delete this.state.players[oldId];
+    this.state.players[newId] = player;
+    this.state.winners = this.state.winners.map((id) =>
+      id === oldId ? newId : id,
+    );
+    if (this.state.rematchRequests) {
+      this.state.rematchRequests = this.state.rematchRequests.map((id) =>
+        id === oldId ? newId : id,
+      );
+    }
+  }
 }

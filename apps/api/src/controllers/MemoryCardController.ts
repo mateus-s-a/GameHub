@@ -191,10 +191,6 @@ export class MemoryCardController {
     });
   }
 
-  public checkTimeouts() {
-    // Deprecated: substituído por RoomTimerManager orientado a eventos
-  }
-
   public broadcastState(roomId: string) {
     const game = this.games.get(roomId);
     if (!game || !game.state) return;

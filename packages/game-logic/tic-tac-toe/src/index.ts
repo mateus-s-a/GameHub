@@ -61,6 +61,14 @@ export class TicTacToeLogic {
     this.rematchRequests.delete(id);
   }
 
+  rebindPlayer(oldId: string, newId: string) {
+    const mark = this.players.get(oldId);
+    if (!mark || oldId === newId) return;
+    this.players.delete(oldId);
+    this.players.set(newId, mark);
+    if (this.rematchRequests.delete(oldId)) this.rematchRequests.add(newId);
+  }
+
   requestRematch(id: string): boolean {
     if (!this.players.has(id)) return false;
     this.rematchRequests.add(id);
